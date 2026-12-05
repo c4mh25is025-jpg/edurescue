@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Student Doubts Inbox — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Student Doubts &amp; Anonymous Questions</h2>
+    <p class="text-muted small mb-0">Respond to student questions in your assigned subjects. Anonymous submissions keep student identity strictly protected.</p>
+  </div>
+  <form method="GET" class="d-flex gap-2">
+    <select name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Assigned Subjects</option>
+      {% for s in subjects %}
+      <option value="{{ s.id }}" {% if filter_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Statuses</option>
+      <option value="Pending" {% if filter_status == 'Pending' %}selected{% endif %}>Pending</option>
+      <option value="Answered" {% if filter_status == 'Answered' %}selected{% endif %}>Answered</option>
+      <option value="Resolved" {% if filter_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+    </select>
+  </form>
+</div>
+
+<div class="edu-card p-4">
+  {% if doubts %}
+  <div class="d-grid gap-4">
+    {% for d in doubts %}
+    <div class="p-4 rounded-4 border bg-light bg-opacity-50">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-good">{{ d.subject.name }}</span>
+          <span class="fw-bold">{{ d.topic_name }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-muted">
+            {% if d.is_anonymous %}
+              <i class="bi bi-incognito me-1"></i>Anonymous Student (Identity Protected)
+            {% else %}
+              <i class="bi bi-person me-1"></i>{{ d.student.user.full_name }} ({{ d.student.roll_number }})
+            {% endif %}
+          </span>
+          <span class="badge {{ 'badge-strong' if d.status == 'Resolved' else ('badge-good' if d.status == 'Answered' else 'badge-revision') }}">{{ d.status }}</span>
+        </div>
+      </div>
+
+      <p class="mb-3">{{ d.question }}</p>
+
+      {% if d.answers %}
+      <div class="d-grid gap-2 mb-3">
+        {% for ans in d.answers %}
+        <div class="p-3 rounded-3 bg-white border-start border-4" style="border-left-color: #0D9488 !important;">
+          <div class="small fw-bold" style="color: #0D9488;">{{ ans.answered_by.full_name }} &bull; {{ ans.created_at.strftime('%b %d, %Y') }}</div>
+          <div class="small mt-1">{{ ans.answer_text }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('doubts.answer_doubt', doubt_id=d.id) }}">
+        {{ answer_form.hidden_tag() }}
+        <div class="mb-2">
+          <textarea name="answer_text" class="form-control form-control-sm" rows="2" placeholder="Write a clear explanation or guidance..." required></textarea>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" name="mark_resolved" id="resolve_{{ d.id }}" value="y" checked>
+            <label class="form-check-label small" for="resolve_{{ d.id }}">Mark doubt as Resolved</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-teal btn-sm">Post Answer</button>
+          </div>
+        </div>
+      </form>
+
+      {% if d.status != 'Resolved' %}
+      <form method="POST" action="{{ url_for('doubts.resolve_doubt', doubt_id=d.id) }}" class="mt-2 text-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-success btn-sm">Mark Resolved Without Reply</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-chat-square-dots"></i>
+    <p class="mb-0">No student doubts match this filter in your assigned subjects.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

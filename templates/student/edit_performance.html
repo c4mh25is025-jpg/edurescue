@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Edit Performance Record — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <a href="{{ url_for('student.performance') }}" class="text-decoration-none small fw-semibold">
+    <i class="bi bi-arrow-left me-1"></i> Back to Performance Tracker
+  </a>
+  <h2 class="fw-bold mt-2">Edit Performance Record</h2>
+</div>
+
+<div class="edu-card p-4" style="max-width: 780px;">
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      <div class="col-md-6">
+        {{ form.subject_id.label(class="form-label small fw-semibold") }}
+        {{ form.subject_id(class="form-select") }}
+      </div>
+      <div class="col-md-6">
+        {{ form.new_subject_name.label(class="form-label small fw-semibold") }}
+        {{ form.new_subject_name(class="form-control", placeholder="Optional new subject") }}
+      </div>
+      <div class="col-md-6">
+        {{ form.topic_name.label(class="form-label small fw-semibold") }}
+        {{ form.topic_name(class="form-control") }}
+        {% for err in form.topic_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.test_name.label(class="form-label small fw-semibold") }}
+        {{ form.test_name(class="form-control") }}
+        {% for err in form.test_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.assessment_type.label(class="form-label small fw-semibold") }}
+        {{ form.assessment_type(class="form-select") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.max_marks.label(class="form-label small fw-semibold") }}
+        {{ form.max_marks(class="form-control", step="0.5") }}
+        {% for err in form.max_marks.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.marks_obtained.label(class="form-label small fw-semibold") }}
+        {{ form.marks_obtained(class="form-control", step="0.5") }}
+        {% for err in form.marks_obtained.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-5">
+        {{ form.test_date.label(class="form-label small fw-semibold") }}
+        {{ form.test_date(class="form-control", type="date") }}
+      </div>
+      <div class="col-md-7">
+        {{ form.notes.label(class="form-label small fw-semibold") }}
+        {{ form.notes(class="form-control", rows="2") }}
+      </div>
+      <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-navy">Save Changes</button>
+        <a href="{{ url_for('student.performance') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

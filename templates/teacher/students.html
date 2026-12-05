@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Student Roster &amp; Performance — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">My Assigned Students</h2>
+    <p class="text-muted small mb-0">Search students, filter by subject or support indicator, and inspect individual topic-level gaps.</p>
+  </div>
+</div>
+
+<div class="edu-card p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Search by name, email, or roll number...">
+    </div>
+    <div class="col-md-3">
+      <select name="subject_id" class="form-select form-select-sm">
+        <option value="">All Assigned Subjects</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}" {% if filter_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="risk" class="form-select form-select-sm">
+        <option value="">All Status Levels</option>
+        <option value="High Priority" {% if filter_risk == 'High Priority' %}selected{% endif %}>High Priority</option>
+        <option value="Needs Attention" {% if filter_risk == 'Needs Attention' %}selected{% endif %}>Needs Attention</option>
+        <option value="Normal" {% if filter_risk == 'Normal' %}selected{% endif %}>Normal</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-navy btn-sm flex-grow-1">Filter</button>
+      <a href="{{ url_for('teacher.students') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="edu-card p-4">
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table edu-table mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Class</th>
+          <th>{% if filter_subject_id %}Subject Avg{% else %}Overall Avg{% endif %}</th>
+          <th>Attendance</th>
+          <th>Weak Topics</th>
+          <th>Indicator</th>
+          <th class="text-end">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set s = row.student %}
+        {% set an = row.analytics %}
+        <tr>
+          <td>
+            <div class="fw-bold small">{{ s.user.full_name }}</div>
+            <div class="text-muted" style="font-size: 0.78rem;">{{ s.roll_number }} &bull; {{ s.user.email }}</div>
+          </td>
+          <td class="small">{{ s.class_group.name if s.class_group else '--' }}</td>
+          <td>
+            {% if row.subject_score %}
+              <span class="badge {{ row.subject_score.classification.badge_class }}">{{ row.subject_score.average }}%</span>
+            {% elif an.overall_average is not none %}
+              <span class="badge {{ an.overall_classification.badge_class }}">{{ an.overall_average }}%</span>
+            {% else %}
+              <span class="text-muted small">No data</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if an.attendance_percentage is not none %}{{ an.attendance_percentage }}%{% else %}--{% endif %}
+          </td>
+          <td>
+            {% if an.weak_topics %}
+              <div class="d-flex flex-wrap gap-1">
+                {% for wt in an.weak_topics[:3] %}
+                <span class="badge {{ wt.classification.badge_class }}">{{ wt.topic_name }} ({{ wt.average }}%)</span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span class="small text-muted">None</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if an.risk_status == 'High Priority' %}
+              <span class="risk-pill risk-high">High Priority</span>
+            {% elif an.risk_status == 'Needs Attention' %}
+              <span class="risk-pill risk-attention">Needs Attention</span>
+            {% else %}
+              <span class="risk-pill risk-normal">Normal</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{{ url_for('teacher.student_detail', student_id=s.id) }}" class="btn btn-sm btn-soft-blue">Inspect</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-people"></i>
+    <p class="mb-0">No students matched your current filters or class assignments.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Early Academic Alerts — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="fw-bold mb-1">Early Academic Warning Alerts</h2>
+    <p class="text-muted small mb-0">Automated indicators triggered by repeated low scores, declining score trends, or attendance drops.</p>
+  </div>
+</div>
+
+<div class="alert alert-info border-0 shadow-sm small mb-4">
+  <i class="bi bi-heart-pulse me-2"></i>
+  <strong>Supportive Guidance Notice:</strong> These alerts are early indicators to help teachers offer timely encouragement, office hours, or revision support — never diagnoses or permanent student labels.
+</div>
+
+<div class="edu-card p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <select name="severity" class="form-select form-select-sm">
+        <option value="">All Severities</option>
+        <option value="High Priority" {% if filter_severity == 'High Priority' %}selected{% endif %}>High Priority</option>
+        <option value="Needs Attention" {% if filter_severity == 'Needs Attention' %}selected{% endif %}>Needs Attention</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select name="status" class="form-select form-select-sm">
+        <option value="Active" {% if filter_status == 'Active' %}selected{% endif %}>Active Alerts</option>
+        <option value="Addressed" {% if filter_status == 'Addressed' %}selected{% endif %}>Addressed Alerts</option>
+        <option value="All" {% if filter_status == 'All' %}selected{% endif %}>All Alerts</option>
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-navy btn-sm flex-grow-1">Apply Filter</button>
+      <a href="{{ url_for('teacher.alerts') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="edu-card p-4">
+  {% if alerts %}
+  <div class="d-grid gap-3">
+    {% for alert in alerts %}
+    <div class="p-3 rounded-4 border {% if alert.status == 'Active' and alert.severity == 'High Priority' %}border-danger bg-danger bg-opacity-10{% elif alert.status == 'Active' %}bg-light bg-opacity-50{% else %}bg-white{% endif %}">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="badge {{ 'badge-support' if alert.severity == 'High Priority' else 'badge-revision' }}">{{ alert.severity }}</span>
+            <span class="badge {{ 'badge-strong' if alert.status == 'Addressed' else 'badge-neutral' }}">{{ alert.status }}</span>
+            <span class="badge badge-good">{{ alert.alert_category }}</span>
+            <a href="{{ url_for('teacher.student_detail', student_id=alert.student_id) }}" class="fw-bold text-decoration-none">
+              {{ alert.student.user.full_name }} ({{ alert.student.roll_number }})
+            </a>
+          </div>
+          <h6 class="fw-bold mb-1">{{ alert.title }}</h6>
+          <p class="small text-muted mb-1">{{ alert.reason }}</p>
+          <div class="text-muted" style="font-size: 0.76rem;">Detected {{ alert.created_at.strftime('%b %d, %Y') }}</div>
+          {% if alert.teacher_note %}
+          <div class="mt-2 p-2 rounded bg-white border small">
+            <strong>Follow-up Note:</strong> {{ alert.teacher_note }}
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="min-width: 260px;">
+          {% if alert.status == 'Active' %}
+          <form method="POST" action="{{ url_for('teacher.address_alert', alert_id=alert.id) }}" class="d-grid gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="teacher_note" class="form-control form-control-sm" placeholder="Optional follow-up note...">
+            <button type="submit" class="btn btn-teal btn-sm">
+              <i class="bi bi-check2-circle me-1"></i> Mark as Addressed
+            </button>
+          </form>
+          {% else %}
+          <form method="POST" action="{{ url_for('teacher.reopen_alert', alert_id=alert.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Reopen Alert</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-bell-slash"></i>
+    <p class="mb-0">No alerts matched your current filter.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

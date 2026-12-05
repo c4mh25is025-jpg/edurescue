@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}User Management — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">User Management</h2>
+    <p class="text-muted small mb-0">Search users, assign students to classes, or activate/deactivate accounts.</p>
+  </div>
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" style="width: 210px;" placeholder="Search name or email...">
+    <select name="role" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+      <option value="">All Roles</option>
+      <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
+      <option value="teacher" {% if role_filter == 'teacher' %}selected{% endif %}>Teachers</option>
+      <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admins</option>
+    </select>
+    <button type="submit" class="btn btn-navy btn-sm">Search</button>
+    {% if role_filter or search_q %}
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="edu-card p-4">
+  {% if users %}
+  <div class="table-responsive">
+    <table class="table edu-table mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Class / Details</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div class="fw-bold small">{{ u.full_name }}</div>
+            <div class="text-muted" style="font-size: 0.78rem;">{{ u.email }}</div>
+          </td>
+          <td><span class="badge badge-good text-uppercase">{{ u.role }}</span></td>
+          <td>
+            {% if u.role == 'student' and u.student_profile %}
+              <form method="POST" action="{{ url_for('admin.assign_student_class', user_id=u.id) }}" class="d-flex gap-1 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="class_id" class="form-select form-select-sm" style="max-width: 190px;" onchange="this.form.submit()">
+                  <option value="0">Unassigned</option>
+                  {% for c in classes %}
+                  <option value="{{ c.id }}" {% if u.student_profile.class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            {% elif u.role == 'teacher' and u.teacher_profile %}
+              <span class="small text-muted">{{ u.teacher_profile.department }} ({{ u.teacher_profile.employee_id }})</span>
+            {% else %}
+              <span class="small text-muted">System Administrator</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not u.is_active %}
+              <span class="badge badge-support">Deactivated</span>
+            {% elif not u.is_approved %}
+              <span class="badge badge-revision">Pending Approval</span>
+            {% else %}
+              <span class="badge badge-strong">Active</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if u.id != current_user.id %}
+            <div class="d-inline-flex gap-1">
+              <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-outline-warning' if u.is_active else 'btn-outline-success' }}">
+                  {{ 'Deactivate' if u.is_active else 'Activate' }}
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" data-confirm="Delete user {{ u.full_name }} and all associated records?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+            {% else %}
+              <span class="small text-muted">Current Session</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="bi bi-people"></i><p class="mb-0">No users matched your search.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

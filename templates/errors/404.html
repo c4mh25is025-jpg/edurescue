@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — EduRescue{% endblock %}
+{% block content %}
+<div class="container py-5 text-center">
+  <div class="edu-card p-5 mx-auto" style="max-width: 540px;">
+    <i class="bi bi-compass text-primary display-3 mb-3 d-block"></i>
+    <h2 class="fw-bold">404 — Page Not Found</h2>
+    <p class="text-muted">The page you are looking for does not exist or has been moved.</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-navy mt-2">Back to Home</a>
+  </div>
+</div>
+{% endblock %}

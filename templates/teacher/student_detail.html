@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ student.user.full_name }} — Student Profile — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-3">
+  <a href="{{ url_for('teacher.students') }}" class="text-decoration-none small fw-semibold">
+    <i class="bi bi-arrow-left me-1"></i> Back to Student Roster
+  </a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">{{ student.user.full_name }}</h2>
+    <div class="text-muted small">
+      Roll No: <strong>{{ student.roll_number }}</strong> &bull;
+      {{ student.class_group.name if student.class_group else 'No Class' }} &bull;
+      {{ student.semester }}
+    </div>
+  </div>
+  <div>
+    {% if analytics.risk_status == 'High Priority' %}
+      <span class="risk-pill risk-high">High Priority Support Indicator</span>
+    {% elif analytics.risk_status == 'Needs Attention' %}
+      <span class="risk-pill risk-attention">Needs Attention</span>
+    {% else %}
+      <span class="risk-pill risk-normal">Normal / On Track</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="text-muted small fw-semibold">Overall Average</div>
+      <div class="fs-2 fw-bold mt-1">{% if analytics.overall_average is not none %}{{ analytics.overall_average }}%{% else %}--{% endif %}</div>
+      <span class="badge {{ analytics.overall_classification.badge_class }}">{{ analytics.overall_classification.label }}</span>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="text-muted small fw-semibold">Attendance</div>
+      <div class="fs-2 fw-bold mt-1">{% if analytics.attendance_percentage is not none %}{{ analytics.attendance_percentage }}%{% else %}--{% endif %}</div>
+      <div class="small text-muted">{{ analytics.total_classes_attended }}/{{ analytics.total_classes_held }} sessions</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="text-muted small fw-semibold">Weak Topics Identified</div>
+      <div class="fs-2 fw-bold mt-1">{{ analytics.weak_topics|length }}</div>
+      <div class="small text-muted">Across {{ analytics.subject_summaries|length }} subjects</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Weekly Performance Trajectory</h5>
+      {% if chart_payload.weekly_labels %}
+      <div class="chart-container"><canvas id="detailWeeklyChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-graph-up"></i><p class="mb-0 small">No weekly scores yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Subject-Wise Average</h5>
+      {% if chart_payload.subject_labels %}
+      <div class="chart-container"><canvas id="detailSubjectChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-bar-chart"></i><p class="mb-0 small">No subject scores yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Topic-Wise Understanding Breakdown</h5>
+      {% if analytics.topic_summaries %}
+      <div class="table-responsive">
+        <table class="table edu-table mb-0">
+          <thead><tr><th>Topic</th><th>Subject</th><th>Avg</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for t in analytics.topic_summaries %}
+            <tr>
+              <td class="fw-semibold small">{{ t.topic_name }}</td>
+              <td class="small">{{ t.subject_name }}</td>
+              <td class="small fw-bold">{{ t.average }}%</td>
+              <td><span class="badge {{ t.classification.badge_class }}">{{ t.classification.short_label }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-bullseye"></i><p class="mb-0 small">No topic records yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Alert History</h5>
+      {% if alerts %}
+      <div class="d-grid gap-2">
+        {% for a in alerts %}
+        <div class="p-3 rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge {{ 'badge-support' if a.severity == 'High Priority' else 'badge-revision' }}">{{ a.severity }}</span>
+            <span class="badge {{ 'badge-strong' if a.status == 'Addressed' else 'badge-neutral' }}">{{ a.status }}</span>
+          </div>
+          <div class="fw-bold small">{{ a.title }}</div>
+          <div class="small text-muted">{{ a.reason }}</div>
+          {% if a.teacher_note %}
+          <div class="small text-success mt-1"><strong>Note:</strong> {{ a.teacher_note }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="bi bi-shield-check"></i><p class="mb-0 small">No academic alerts triggered for this student.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const detailCharts = {{ chart_payload|tojson }};
+  EduCharts.renderWeeklyLine("detailWeeklyChart", detailCharts.weekly_labels, detailCharts.weekly_scores);
+  EduCharts.renderBar("detailSubjectChart", detailCharts.subject_labels, detailCharts.subject_scores, detailCharts.subject_colors, false);
+</script>
+{% endblock %}

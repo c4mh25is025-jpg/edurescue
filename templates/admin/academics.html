@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Classes &amp; Subjects — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Class &amp; Subject Management</h2>
+  <p class="text-muted small mb-0">Create academic cohorts and subjects used across performance tracking, doubts, and tutoring.</p>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-building-add text-primary me-2"></i>Create New Class</h5>
+      <form method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ class_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ class_form.name.label(class="form-label small fw-semibold") }}
+          {{ class_form.name(class="form-control", placeholder="e.g., B.Tech CSE - Sem 4") }}
+        </div>
+        <div class="mb-3">
+          {{ class_form.department.label(class="form-label small fw-semibold") }}
+          {{ class_form.department(class="form-control", placeholder="e.g., Computer Science") }}
+        </div>
+        <div class="mb-3">
+          {{ class_form.academic_year.label(class="form-label small fw-semibold") }}
+          {{ class_form.academic_year(class="form-control") }}
+        </div>
+        {{ class_form.submit(class="btn btn-navy w-100") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-journal-plus text-teal me-2" style="color: #0D9488;"></i>Create New Subject</h5>
+      <form method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ subject_form.hidden_tag() }}
+        <div class="row g-3">
+          <div class="col-md-6">
+            {{ subject_form.name.label(class="form-label small fw-semibold") }}
+            {{ subject_form.name(class="form-control", placeholder="e.g., Operating Systems") }}
+          </div>
+          <div class="col-md-6">
+            {{ subject_form.code.label(class="form-label small fw-semibold") }}
+            {{ subject_form.code(class="form-control", placeholder="e.g., CS402") }}
+          </div>
+          <div class="col-md-12">
+            {{ subject_form.class_id.label(class="form-label small fw-semibold") }}
+            {{ subject_form.class_id(class="form-select") }}
+          </div>
+          <div class="col-md-12">
+            {{ subject_form.description.label(class="form-label small fw-semibold") }}
+            {{ subject_form.description(class="form-control", rows="2", placeholder="Short subject syllabus summary") }}
+          </div>
+          <div class="col-12">
+            {{ subject_form.submit(class="btn btn-teal") }}
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Existing Classes ({{ classes|length }})</h5>
+      {% if classes %}
+      <div class="table-responsive">
+        <table class="table edu-table mb-0">
+          <thead><tr><th>Class</th><th>Students</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for c in classes %}
+            <tr>
+              <td>
+                <div class="fw-bold small">{{ c.name }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">{{ c.department }} &bull; {{ c.academic_year }}</div>
+              </td>
+              <td class="small">{{ c.students|length }}</td>
+              <td class="text-end">
+                <form method="POST" action="{{ url_for('admin.delete_class', class_id=c.id) }}" data-confirm="Delete class {{ c.name }}?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state py-3"><i class="bi bi-building"></i><p class="mb-0 small">No classes created yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Existing Subjects ({{ subjects|length }})</h5>
+      {% if subjects %}
+      <div class="table-responsive">
+        <table class="table edu-table mb-0">
+          <thead><tr><th>Code</th><th>Subject</th><th>Class</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for s in subjects %}
+            <tr>
+              <td><span class="badge badge-good">{{ s.code }}</span></td>
+              <td class="fw-semibold small">{{ s.name }}</td>
+              <td class="small text-muted">{{ s.class_group.name if s.class_group else 'All Classes' }}</td>
+              <td class="text-end">
+                <form method="POST" action="{{ url_for('admin.delete_subject', subject_id=s.id) }}" data-confirm="Delete subject {{ s.name }}?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state py-3"><i class="bi bi-book"></i><p class="mb-0 small">No subjects created yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

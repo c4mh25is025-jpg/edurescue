@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}</h2>
+    <div class="text-muted small d-flex flex-wrap align-items-center gap-2">
+      <span><i class="bi bi-card-text me-1"></i>Roll No: <strong>{{ student.roll_number }}</strong></span>
+      <span>&bull;</span>
+      <span><i class="bi bi-building me-1"></i>{{ student.class_group.name if student.class_group else 'Unassigned Class' }}</span>
+      <span>&bull;</span>
+      <span>{{ student.semester }}</span>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    {% if analytics.risk_status == 'High Priority' %}
+      <span class="risk-pill risk-high"><i class="bi bi-exclamation-octagon-fill"></i> Support Recommended</span>
+    {% elif analytics.risk_status == 'Needs Attention' %}
+      <span class="risk-pill risk-attention"><i class="bi bi-exclamation-triangle-fill"></i> Needs Attention</span>
+    {% else %}
+      <span class="risk-pill risk-normal"><i class="bi bi-check-circle-fill"></i> On Track</span>
+    {% endif %}
+    <a href="{{ url_for('student.performance') }}" class="btn btn-navy btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Add Test Score
+    </a>
+  </div>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Overall Performance</div>
+          <div class="fs-2 fw-bold mt-1">
+            {% if analytics.overall_average is not none %}{{ analytics.overall_average }}%{% else %}--{% endif %}
+          </div>
+          <span class="badge {{ analytics.overall_classification.badge_class }} mt-1">
+            {{ analytics.overall_classification.label }}
+          </span>
+        </div>
+        <div class="stat-icon icon-navy"><i class="bi bi-award"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Attendance Rate</div>
+          <div class="fs-2 fw-bold mt-1">
+            {% if analytics.attendance_percentage is not none %}{{ analytics.attendance_percentage }}%{% else %}--{% endif %}
+          </div>
+          <div class="small text-muted mt-1">
+            {% if analytics.total_classes_held > 0 %}
+              {{ analytics.total_classes_attended }}/{{ analytics.total_classes_held }} sessions attended
+            {% else %}
+              No attendance logged
+            {% endif %}
+          </div>
+        </div>
+        <div class="stat-icon icon-teal"><i class="bi bi-calendar-check"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Weak Subjects &amp; Topics</div>
+          <div class="fs-2 fw-bold mt-1">{{ analytics.weak_subjects|length }} <span class="fs-6 fw-normal text-muted">/ {{ analytics.weak_topics|length }} topics</span></div>
+          <a href="{{ url_for('student.weak_topics') }}" class="small text-decoration-none fw-semibold">Inspect topic gaps &rarr;</a>
+        </div>
+        <div class="stat-icon icon-amber"><i class="bi bi-bullseye"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Pending Doubts</div>
+          <div class="fs-2 fw-bold mt-1">{{ pending_doubts|length }}</div>
+          <a href="{{ url_for('doubts.student_doubts') }}" class="small text-decoration-none fw-semibold">Ask or view answers &rarr;</a>
+        </div>
+        <div class="stat-icon icon-blue"><i class="bi bi-chat-dots"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Weekly Performance Progress</h5>
+          <div class="small text-muted">Average assessment percentage by week</div>
+        </div>
+        {% if analytics.overall_trend_direction == 'up' %}
+          <span class="badge badge-strong">+{{ analytics.overall_trend_delta }}% Improving</span>
+        {% elif analytics.overall_trend_direction == 'down' %}
+          <span class="badge badge-support">{{ analytics.overall_trend_delta }}% Declining</span>
+        {% else %}
+          <span class="badge badge-neutral">Steady</span>
+        {% endif %}
+      </div>
+      {% if chart_payload.weekly_labels %}
+      <div class="chart-container">
+        <canvas id="studentWeeklyChart"></canvas>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-graph-up"></i>
+        <p class="mb-2">No weekly performance data yet.</p>
+        <a href="{{ url_for('student.performance') }}" class="btn btn-sm btn-soft-blue">Log Your First Assessment</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Subject-Wise Marks</h5>
+          <div class="small text-muted">Color-coded by understanding level</div>
+        </div>
+      </div>
+      {% if chart_payload.subject_labels %}
+      <div class="chart-container">
+        <canvas id="studentSubjectChart"></canvas>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-bar-chart"></i>
+        <p class="mb-0">Subject averages will appear once you enter test scores.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Weak Topics + Recommendations -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Subject Breakdown &amp; Weak Areas</h5>
+        <a href="{{ url_for('student.weak_topics') }}" class="btn btn-sm btn-soft-blue">Full Topic Report</a>
+      </div>
+      {% if analytics.subject_summaries %}
+        <div class="d-grid gap-3">
+          {% for subj in analytics.subject_summaries %}
+          <div class="p-3 rounded-3 border bg-light bg-opacity-50">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div>
+                <span class="fw-bold">{{ subj.subject_name }}</span>
+                <span class="small text-muted">({{ subj.assessment_count }} tests)</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold">{{ subj.average }}%</span>
+                <span class="badge {{ subj.classification.badge_class }}">{{ subj.classification.short_label }}</span>
+              </div>
+            </div>
+            <div class="progress progress-thin mb-1">
+              <div class="progress-bar" style="width: {{ subj.average }}%; background-color: {{ subj.classification.color }};"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted">
+              <span>Latest: {{ subj.latest_score }}%</span>
+              <span>
+                {% if subj.trend_direction == 'up' %}
+                  <span class="text-success fw-semibold"><i class="bi bi-arrow-up-right"></i> +{{ subj.trend_delta }}%</span>
+                {% elif subj.trend_direction == 'down' %}
+                  <span class="text-danger fw-semibold"><i class="bi bi-arrow-down-right"></i> {{ subj.trend_delta }}%</span>
+                {% else %}
+                  Stable
+                {% endif %}
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="bi bi-journal-text"></i>
+          <p class="mb-0">Add test marks to analyze your subject-wise standing.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Personalized Revision Recommendations</h5>
+        <a href="{{ url_for('student.revision') }}" class="btn btn-sm btn-teal">Open Planner</a>
+      </div>
+      <div class="d-grid gap-2 mb-4">
+        {% for rec in recommendations[:4] %}
+        <div class="p-3 rounded-3 border-start border-4 bg-light" style="border-left-color: {{ '#DC2626' if rec.priority == 'High' else ('#D97706' if rec.priority == 'Medium' else '#0D9488') }} !important;">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ rec.title }}</strong>
+            <span class="badge {{ 'badge-support' if rec.priority == 'High' else ('badge-revision' if rec.priority == 'Medium' else 'badge-strong') }}">{{ rec.priority }}</span>
+          </div>
+          <div class="small text-muted">{{ rec.detail }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if analytics.weak_topics %}
+      <h6 class="fw-bold small text-uppercase text-muted mb-2">Priority Weak Topics</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for wt in analytics.weak_topics[:6] %}
+        <span class="badge rounded-pill px-3 py-2 {{ wt.classification.badge_class }}">
+          {{ wt.topic_name }} ({{ wt.average }}%)
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Pending Tasks & Recent Tests -->
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Upcoming Revision Tasks</h5>
+        <a href="{{ url_for('student.revision') }}" class="small fw-semibold text-decoration-none">View all &rarr;</a>
+      </div>
+      {% if pending_tasks %}
+        <div class="list-group list-group-flush">
+          {% for task in pending_tasks %}
+          <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-semibold small">{{ task.title }}</div>
+              <div class="text-muted" style="font-size: 0.78rem;">
+                {{ task.subject.name if task.subject else 'General' }} &bull; {{ task.recommended_day or 'This week' }}
+              </div>
+            </div>
+            <span class="badge {{ 'badge-support' if task.priority == 'High' else ('badge-revision' if task.priority == 'Medium' else 'badge-good') }}">{{ task.priority }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-check2-all"></i>
+          <p class="mb-2 small">No pending revision tasks.</p>
+          <a href="{{ url_for('student.revision') }}" class="btn btn-sm btn-soft-blue">Generate Weekly Plan</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Assessment Records</h5>
+        <a href="{{ url_for('student.performance') }}" class="small fw-semibold text-decoration-none">Manage records &rarr;</a>
+      </div>
+      {% if recent_records %}
+      <div class="table-responsive">
+        <table class="table edu-table mb-0">
+          <thead>
+            <tr>
+              <th>Subject / Topic</th>
+              <th>Test</th>
+              <th>Date</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_records %}
+            <tr>
+              <td>
+                <div class="fw-semibold small">{{ r.subject.name }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ r.topic.name }}</div>
+              </td>
+              <td class="small">{{ r.assessment.title if r.assessment else 'Assessment' }}</td>
+              <td class="small text-muted">{{ r.test_date.strftime('%b %d, %Y') }}</td>
+              <td>
+                <span class="fw-bold small">{{ r.marks_obtained|round(1) }}/{{ r.max_marks|round(1) }}</span>
+                <span class="badge ms-1 {{ 'badge-strong' if r.percentage >= 80 else ('badge-good' if r.percentage >= 60 else ('badge-revision' if r.percentage >= 40 else 'badge-support')) }}">{{ r.percentage|round(1) }}%</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state py-4">
+        <i class="bi bi-clipboard-plus"></i>
+        <p class="mb-0 small">No assessment records yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dashCharts = {{ chart_payload|tojson }};
+  EduCharts.renderWeeklyLine("studentWeeklyChart", dashCharts.weekly_labels, dashCharts.weekly_scores);
+  EduCharts.renderBar("studentSubjectChart", dashCharts.subject_labels, dashCharts.subject_scores, dashCharts.subject_colors, false);
+</script>
+{% endblock %}

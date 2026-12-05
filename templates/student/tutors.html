@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Peer Tutor Matching — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Peer Tutor Matching</h2>
+    <p class="text-muted small mb-0">Connect with classmates strong in subjects where you need extra practice, or volunteer as a tutor in your strengths.</p>
+  </div>
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <select name="subject_id" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+      <option value="{{ s.id }}" {% if filter_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Search topic or skill...">
+    <button type="submit" class="btn btn-sm btn-navy">Find Tutors</button>
+    {% if filter_subject_id or search_q %}
+    <a href="{{ url_for('tutors.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Available Peer Tutors -->
+<div class="edu-card p-4 mb-4">
+  <h5 class="fw-bold mb-3">Available Peer Tutors ({{ available_tutors|length }})</h5>
+  {% if available_tutors %}
+  <div class="row g-3">
+    {% for tutor in available_tutors %}
+    <div class="col-md-6 col-xl-4">
+      <div class="p-3 rounded-4 border h-100 d-flex flex-column justify-content-between {% if tutor.subject_id in weak_subject_ids %}border-primary bg-primary bg-opacity-10{% endif %}">
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <h6 class="fw-bold mb-0">{{ tutor.student.user.full_name }}</h6>
+              <div class="small text-muted">{{ tutor.student.semester }} &bull; {{ tutor.student.class_group.name if tutor.student.class_group else 'Peer Mentor' }}</div>
+            </div>
+            <span class="badge badge-good">{{ tutor.subject.code }}</span>
+          </div>
+          {% if tutor.subject_id in weak_subject_ids %}
+          <div class="mb-2">
+            <span class="badge badge-strong"><i class="bi bi-stars me-1"></i>Recommended for your weak subject</span>
+          </div>
+          {% endif %}
+          <div class="fw-semibold small text-dark mb-1">{{ tutor.subject.name }}</div>
+          <p class="small text-muted mb-2">{{ tutor.skill_description }}</p>
+        </div>
+        <div>
+          <div class="small text-muted mb-3">
+            <i class="bi bi-clock me-1"></i><strong>Availability:</strong> {{ tutor.availability }}
+          </div>
+          <button
+            type="button"
+            class="btn btn-teal btn-sm w-100"
+            data-bs-toggle="modal"
+            data-bs-target="#tutorRequestModal"
+            data-tutor-modal-btn
+            data-profile-id="{{ tutor.id }}"
+            data-tutor-name="{{ tutor.student.user.full_name }}"
+            data-subject-name="{{ tutor.subject.name }}"
+          >
+            <i class="bi bi-send me-1"></i> Request Tutoring
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-people"></i>
+    <p class="mb-0">No matching peer tutors found. Try clearing your filter or register yourself below!</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Requests & Tutor Registration -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">My Sent Tutoring Requests ({{ outgoing_requests|length }})</h5>
+      {% if outgoing_requests %}
+      <div class="d-grid gap-3">
+        {% for req in outgoing_requests %}
+        <div class="p-3 rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ req.tutor_profile.student.user.full_name }} — {{ req.tutor_profile.subject.name }}</strong>
+            <span class="badge {{ 'badge-strong' if req.status == 'Accepted' or req.status == 'Completed' else ('badge-support' if req.status == 'Rejected' else 'badge-revision') }}">{{ req.status }}</span>
+          </div>
+          <div class="small text-muted mb-1"><strong>Topic:</strong> {{ req.topic_focus }}</div>
+          <div class="small text-muted mb-2">{{ req.message }}</div>
+          {% if req.tutor_response_note %}
+          <div class="p-2 rounded bg-light small mb-2"><strong>Tutor Note:</strong> {{ req.tutor_response_note }}</div>
+          {% endif %}
+          {% if req.status == 'Pending' %}
+          <form method="POST" action="{{ url_for('tutors.update_request_status', req_id=req.id, action='cancel') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Request</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state py-4"><i class="bi bi-envelope"></i><p class="mb-0 small">You haven't sent any tutoring requests yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Incoming Requests (As a Peer Tutor)</h5>
+      {% if incoming_requests %}
+      <div class="d-grid gap-3">
+        {% for req in incoming_requests %}
+        <div class="p-3 rounded-3 border bg-light bg-opacity-50">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ req.requester.user.full_name }} ({{ req.tutor_profile.subject.name }})</strong>
+            <span class="badge {{ 'badge-strong' if req.status in ['Accepted', 'Completed'] else ('badge-support' if req.status == 'Rejected' else 'badge-revision') }}">{{ req.status }}</span>
+          </div>
+          <div class="small mb-1"><strong>Needs help with:</strong> {{ req.topic_focus }}</div>
+          <p class="small text-muted mb-2">{{ req.message }}</p>
+          {% if req.status == 'Pending' %}
+          <div class="d-flex flex-wrap gap-2">
+            <form method="POST" action="{{ url_for('tutors.update_request_status', req_id=req.id, action='accept') }}" class="d-flex gap-1 flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="response_note" class="form-control form-control-sm" placeholder="Optional time/link note">
+              <button type="submit" class="btn btn-sm btn-teal">Accept</button>
+            </form>
+            <form method="POST" action="{{ url_for('tutors.update_request_status', req_id=req.id, action='reject') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+            </form>
+          </div>
+          {% elif req.status == 'Accepted' %}
+          <form method="POST" action="{{ url_for('tutors.update_request_status', req_id=req.id, action='complete') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-success">Mark Session Completed</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state py-4"><i class="bi bi-inbox"></i><p class="mb-0 small">No incoming peer tutoring requests right now.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Register as Peer Tutor -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-plus text-primary me-2"></i>Register as a Peer Tutor</h5>
+      <form method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ reg_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ reg_form.subject_id.label(class="form-label small fw-semibold") }}
+          {{ reg_form.subject_id(class="form-select") }}
+        </div>
+        <div class="mb-3">
+          {{ reg_form.skill_description.label(class="form-label small fw-semibold") }}
+          {{ reg_form.skill_description(class="form-control", rows="3", placeholder="List topics you feel confident explaining...") }}
+          {% for err in reg_form.skill_description.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ reg_form.availability.label(class="form-label small fw-semibold") }}
+          {{ reg_form.availability(class="form-control", placeholder="e.g., Tue & Thu 5:00 PM - 6:30 PM") }}
+          {% for err in reg_form.availability.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        {{ reg_form.submit(class="btn btn-navy") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">My Tutor Profiles</h5>
+      {% if my_tutor_profiles %}
+      <div class="d-grid gap-3">
+        {% for p in my_tutor_profiles %}
+        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <div class="fw-bold small">{{ p.subject.name }} <span class="badge {{ 'badge-strong' if p.is_active else 'badge-neutral' }} ms-1">{{ 'Active' if p.is_active else 'Paused' }}</span></div>
+            <div class="small text-muted mt-1">{{ p.skill_description }}</div>
+            <div class="small text-muted mt-1"><i class="bi bi-clock me-1"></i>{{ p.availability }}</div>
+          </div>
+          <form method="POST" action="{{ url_for('tutors.toggle_tutor_profile', profile_id=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Pause' if p.is_active else 'Activate' }}</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state py-4"><i class="bi bi-award"></i><p class="mb-0 small">You have not registered as a peer tutor yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Tutoring Request Modal -->
+<div class="modal fade" id="tutorRequestModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Request Peer Tutoring</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST">
+        <div class="modal-body">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ req_form.hidden_tag() }}
+          {{ req_form.tutor_profile_id(id="req_tutor_profile_id", type="hidden") }}
+          <div class="alert alert-light border small mb-3">
+            Sending request to: <strong id="tutorRequestTargetLabel">Peer Tutor</strong>
+          </div>
+          <div class="mb-3">
+            {{ req_form.topic_focus.label(class="form-label small fw-semibold") }}
+            {{ req_form.topic_focus(class="form-control", placeholder="e.g., Dynamic Programming / Recursion") }}
+          </div>
+          <div class="mb-3">
+            {{ req_form.message.label(class="form-label small fw-semibold") }}
+            {{ req_form.message(class="form-control", rows="3", placeholder="Share what you'd like help with and preferred timing...") }}
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          {{ req_form.submit(class="btn btn-teal") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

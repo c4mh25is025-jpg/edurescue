@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Create Account — EduRescue{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+      <div class="edu-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="EduRescue" width="46" height="46" class="mb-2">
+          <h3 class="fw-bold mb-1">Join EduRescue</h3>
+          <p class="text-muted small">Create your Student account instantly, or register as a Teacher for administrator approval.</p>
+        </div>
+
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6">
+              {{ form.full_name.label(class="form-label fw-semibold small") }}
+              {{ form.full_name(class="form-control", placeholder="e.g., Priya Nair") }}
+              {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.email.label(class="form-label fw-semibold small") }}
+              {{ form.email(class="form-control", placeholder="priya@college.edu") }}
+              {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              {{ form.role.label(class="form-label fw-semibold small") }}
+              {{ form.role(class="form-select", id="registerRoleSelect") }}
+            </div>
+            <div class="col-md-6">
+              {{ form.department.label(class="form-label fw-semibold small") }}
+              {{ form.department(class="form-control", placeholder="e.g., Computer Science") }}
+            </div>
+          </div>
+
+          <div id="studentRegisterFields" class="row g-3 mt-1">
+            <div class="col-md-5">
+              {{ form.class_id.label(class="form-label fw-semibold small") }}
+              {{ form.class_id(class="form-select") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.roll_number.label(class="form-label fw-semibold small") }}
+              {{ form.roll_number(class="form-control", placeholder="e.g., CS24-015") }}
+            </div>
+            <div class="col-md-3">
+              {{ form.semester.label(class="form-label fw-semibold small") }}
+              {{ form.semester(class="form-control", placeholder="Semester 4") }}
+            </div>
+          </div>
+
+          <div id="teacherRegisterFields" class="row g-3 mt-1 d-none">
+            <div class="col-md-6">
+              {{ form.employee_id.label(class="form-label fw-semibold small") }}
+              {{ form.employee_id(class="form-control", placeholder="e.g., FAC-104") }}
+            </div>
+            <div class="col-md-6">
+              {{ form.specialization.label(class="form-label fw-semibold small") }}
+              {{ form.specialization(class="form-control", placeholder="e.g., Algorithms & ML") }}
+            </div>
+            <div class="col-12">
+              <div class="alert alert-info py-2 small mb-0">
+                <i class="bi bi-info-circle me-1"></i> Teacher accounts require administrator approval and class assignment before login.
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              {{ form.password.label(class="form-label fw-semibold small") }}
+              {{ form.password(class="form-control", placeholder="Minimum 6 characters") }}
+              {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.confirm_password.label(class="form-label fw-semibold small") }}
+              {{ form.confirm_password(class="form-control", placeholder="Re-enter password") }}
+              {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <div class="mt-4">
+            {{ form.submit(class="btn btn-navy w-100 py-2") }}
+          </div>
+        </form>
+
+        <div class="text-center mt-4 small">
+          Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none">Sign in here</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

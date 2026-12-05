@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Personalized Revision Planner — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Personalized Revision Planner</h2>
+    <p class="text-muted small mb-0">Recommendations and weekly schedule generated automatically from your weak subjects, weak topics, and recent trends.</p>
+  </div>
+  <form method="POST" action="{{ url_for('student.generate_revision_plan') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-teal">
+      <i class="bi bi-magic me-1"></i> Auto-Generate Revision Tasks
+    </button>
+  </form>
+</div>
+
+<!-- Recommendations + Weekly Schedule -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Smart Recommendations</h5>
+      <div class="d-grid gap-3">
+        {% for rec in recommendations %}
+        <div class="p-3 rounded-3 border-start border-4 bg-light" style="border-left-color: {{ '#DC2626' if rec.priority == 'High' else ('#D97706' if rec.priority == 'Medium' else '#0D9488') }} !important;">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ rec.title }}</strong>
+            <span class="badge {{ 'badge-support' if rec.priority == 'High' else ('badge-revision' if rec.priority == 'Medium' else 'badge-strong') }}">{{ rec.priority }}</span>
+          </div>
+          <div class="small text-muted">{{ rec.detail }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Suggested Weekly Revision Schedule</h5>
+      {% if weekly_schedule %}
+      <div class="table-responsive">
+        <table class="table edu-table mb-0">
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Subject</th>
+              <th>Focus Topic</th>
+              <th>Score</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in weekly_schedule %}
+            <tr>
+              <td class="fw-bold small">{{ item.day }}</td>
+              <td class="small">{{ item.subject_name }}</td>
+              <td class="small">{{ item.topic_name }}</td>
+              <td class="small fw-semibold">{{ item.average }}%</td>
+              <td>
+                <span class="badge {{ 'badge-support' if item.priority == 'High' else ('badge-revision' if item.priority == 'Medium' else 'badge-strong') }}">{{ item.priority }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-calendar-week"></i>
+        <p class="mb-0 small">Log assessment scores to populate your weekly study schedule.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Task Checklist + Add Custom Task -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">My Revision Task Checklist</h5>
+        <span class="small fw-semibold text-muted">{{ completed_count }} / {{ total_count }} completed ({{ completion_pct }}%)</span>
+      </div>
+      <div class="progress progress-thin mb-4">
+        <div class="progress-bar" style="width: {{ completion_pct }}%; background-color: #0D9488;"></div>
+      </div>
+
+      {% if tasks %}
+      <div class="d-grid gap-2">
+        {% for task in tasks %}
+        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-start gap-3 {% if task.is_completed %}bg-light opacity-75{% endif %}">
+          <div class="d-flex align-items-start gap-3">
+            <form method="POST" action="{{ url_for('student.toggle_revision_task', task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {{ 'btn-teal' if task.is_completed else 'btn-outline-secondary' }} rounded-circle" style="width: 32px; height: 32px; padding: 0;" title="Toggle completion">
+                <i class="bi {{ 'bi-check-lg' if task.is_completed else 'bi-circle' }}"></i>
+              </button>
+            </form>
+            <div>
+              <div class="fw-semibold small {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                {{ task.title }}
+              </div>
+              {% if task.description %}
+              <div class="text-muted" style="font-size: 0.8rem;">{{ task.description }}</div>
+              {% endif %}
+              <div class="d-flex flex-wrap gap-2 mt-1">
+                <span class="badge badge-good">{{ task.subject.name if task.subject else 'General' }}</span>
+                <span class="badge {{ 'badge-support' if task.priority == 'High' else ('badge-revision' if task.priority == 'Medium' else 'badge-neutral') }}">{{ task.priority }}</span>
+                {% if task.recommended_day %}
+                <span class="small text-muted"><i class="bi bi-calendar-event me-1"></i>{{ task.recommended_day }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <form method="POST" action="{{ url_for('student.delete_revision_task', task_id=task.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Remove task">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-list-check"></i>
+        <p class="mb-0 small">Click "Auto-Generate Revision Tasks" above or add a custom study task on the right.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i>Add Custom Revision Task</h5>
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.subject_id.label(class="form-label small fw-semibold") }}
+          {{ form.subject_id(class="form-select") }}
+        </div>
+        <div class="mb-3">
+          {{ form.title.label(class="form-label small fw-semibold") }}
+          {{ form.title(class="form-control", placeholder="e.g., Solve 15 Integration problems") }}
+          {% for err in form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.description.label(class="form-label small fw-semibold") }}
+          {{ form.description(class="form-control", rows="2", placeholder="Optional chapters or resource links") }}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            {{ form.priority.label(class="form-label small fw-semibold") }}
+            {{ form.priority(class="form-select") }}
+          </div>
+          <div class="col-6">
+            {{ form.recommended_day.label(class="form-label small fw-semibold") }}
+            {{ form.recommended_day(class="form-select") }}
+          </div>
+        </div>
+        <div class="mb-3">
+          {{ form.due_date.label(class="form-label small fw-semibold") }}
+          {{ form.due_date(class="form-control", type="date") }}
+        </div>
+        {{ form.submit(class="btn btn-navy w-100") }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

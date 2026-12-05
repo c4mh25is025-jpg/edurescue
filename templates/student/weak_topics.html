@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Topic-Wise Knowledge Gaps — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Topic-Wise Knowledge Gap Detection</h2>
+    <p class="text-muted small mb-0">Aggregated across multiple assessments to spotlight exact concepts needing revision or academic support.</p>
+  </div>
+  <form method="GET" class="d-flex gap-2">
+    <select name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+      <option value="{{ s.id }}" {% if filter_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    {% if filter_subject_id %}
+    <a href="{{ url_for('student.weak_topics') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Classification Legend -->
+<div class="edu-card p-3 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+    <span class="fw-bold text-muted text-uppercase">Understanding Classification Rules:</span>
+    <div class="d-flex flex-wrap gap-2">
+      <span class="badge badge-strong px-3 py-2">80–100%: Strong understanding</span>
+      <span class="badge badge-good px-3 py-2">60–79%: Good understanding</span>
+      <span class="badge badge-revision px-3 py-2">40–59%: Needs revision</span>
+      <span class="badge badge-support px-3 py-2">Below 40%: Requires academic support</span>
+    </div>
+  </div>
+</div>
+
+<!-- Bar Chart -->
+<div class="edu-card p-4 mb-4">
+  <h5 class="fw-bold mb-3">Topic Mastery Comparison</h5>
+  {% if chart_payload.topic_labels %}
+  <div class="chart-container" style="height: 310px;">
+    <canvas id="topicGapChart"></canvas>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-bullseye"></i>
+    <p class="mb-2">No topic performance records available yet.</p>
+    <a href="{{ url_for('student.performance') }}" class="btn btn-sm btn-navy">Log Assessment Scores</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Topic-Wise Progress Report Table -->
+<div class="edu-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold mb-0">Topic-Wise Progress Report</h5>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('doubts.student_doubts') }}" class="btn btn-sm btn-soft-blue">Ask Doubt on Weak Topic</a>
+      <a href="{{ url_for('tutors.index') }}" class="btn btn-sm btn-teal">Find Peer Tutor</a>
+    </div>
+  </div>
+  {% if topics %}
+  <div class="table-responsive">
+    <table class="table edu-table mb-0">
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th>Subject</th>
+          <th>Assessments Used</th>
+          <th>Average Score</th>
+          <th>Latest Score</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in topics %}
+        <tr>
+          <td class="fw-bold small">{{ t.topic_name }}</td>
+          <td class="small">{{ t.subject_name }} <span class="text-muted">({{ t.subject_code }})</span></td>
+          <td class="small">{{ t.assessment_count }} test(s)</td>
+          <td style="min-width: 160px;">
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress progress-thin flex-grow-1">
+                <div class="progress-bar" style="width: {{ t.average }}%; background-color: {{ t.classification.color }};"></div>
+              </div>
+              <span class="fw-bold small">{{ t.average }}%</span>
+            </div>
+          </td>
+          <td class="small">{{ t.latest_score }}%</td>
+          <td>
+            <span class="badge {{ t.classification.badge_class }}">{{ t.classification.label }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clipboard-data"></i>
+    <p class="mb-0">No topics matched your filter.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const topicCharts = {{ chart_payload|tojson }};
+  EduCharts.renderBar("topicGapChart", topicCharts.topic_labels, topicCharts.topic_scores, topicCharts.topic_colors, true);
+</script>
+{% endblock %}

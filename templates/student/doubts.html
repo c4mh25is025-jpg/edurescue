@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Anonymous Doubt Submission — EduRescue{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Anonymous Doubt Submission</h2>
+    <p class="text-muted small mb-0">Ask conceptual questions freely. When anonymous mode is enabled, your identity is never exposed to peers or in public threads.</p>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="edu-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-incognito me-2 text-primary"></i>Submit a New Doubt</h5>
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.subject_id.label(class="form-label small fw-semibold") }}
+          {{ form.subject_id(class="form-select") }}
+          {% for err in form.subject_id.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.topic_name.label(class="form-label small fw-semibold") }}
+          {{ form.topic_name(class="form-control", placeholder="e.g., Dijkstra's Algorithm, Integration by Parts") }}
+          {% for err in form.topic_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.question.label(class="form-label small fw-semibold") }}
+          {{ form.question(class="form-control", rows="4", placeholder="Describe where you got stuck...") }}
+          {% for err in form.question.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-check form-switch mb-4">
+          {{ form.is_anonymous(class="form-check-input") }}
+          {{ form.is_anonymous.label(class="form-check-label small fw-semibold") }}
+        </div>
+        {{ form.submit(class="btn btn-navy w-100") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="edu-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0">My Submitted Doubts ({{ my_doubts|length }})</h5>
+        <form method="GET" class="d-flex gap-2">
+          <select name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Subjects</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}" {% if filter_subject_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+          <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Statuses</option>
+            <option value="Pending" {% if filter_status == 'Pending' %}selected{% endif %}>Pending</option>
+            <option value="Answered" {% if filter_status == 'Answered' %}selected{% endif %}>Answered</option>
+            <option value="Resolved" {% if filter_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+          </select>
+        </form>
+      </div>
+
+      {% if my_doubts %}
+      <div class="d-grid gap-3">
+        {% for d in my_doubts %}
+        <div class="p-3 rounded-3 border bg-light bg-opacity-50">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <span class="badge badge-good me-1">{{ d.subject.name }}</span>
+              <span class="fw-bold small">{{ d.topic_name }}</span>
+              {% if d.is_anonymous %}
+              <span class="badge badge-neutral ms-1"><i class="bi bi-incognito me-1"></i>Anonymous</span>
+              {% endif %}
+            </div>
+            <span class="badge {{ 'badge-strong' if d.status == 'Resolved' else ('badge-good' if d.status == 'Answered' else 'badge-revision') }}">
+              {{ d.status }}
+            </span>
+          </div>
+          <p class="small mb-2">{{ d.question }}</p>
+          <div class="text-muted mb-2" style="font-size: 0.76rem;">Submitted {{ d.created_at.strftime('%b %d, %Y %I:%M %p') }}</div>
+
+          {% if d.answers %}
+          <div class="mt-2 pt-2 border-top d-grid gap-2">
+            {% for ans in d.answers %}
+            <div class="p-2 rounded bg-white border-start border-3" style="border-left-color: #0D9488 !important;">
+              <div class="small fw-semibold text-teal" style="color: #0D9488;">
+                <i class="bi bi-person-check me-1"></i>{{ ans.answered_by.full_name }}
+                <span class="text-muted fw-normal">({{ ans.created_at.strftime('%b %d, %Y') }})</span>
+              </div>
+              <div class="small mt-1">{{ ans.answer_text }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="small text-muted fst-italic">Awaiting faculty response...</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-chat-square-text"></i>
+        <p class="mb-0">You haven't submitted any doubts matching this filter yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Resolved Community Q&A (Identity Protected) -->
+<div class="edu-card p-4">
+  <h5 class="fw-bold mb-1">Peer Q&amp;A Knowledge Base</h5>
+  <p class="text-muted small mb-3">Recently answered questions from your subjects. Anonymous askers are never identified.</p>
+  {% if community_doubts %}
+  <div class="row g-3">
+    {% for cd in community_doubts %}
+    <div class="col-md-6">
+      <div class="p-3 rounded-3 border h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-good">{{ cd.subject.name }} &bull; {{ cd.topic_name }}</span>
+          <span class="small text-muted">
+            {% if cd.is_anonymous %}
+              <i class="bi bi-shield-lock me-1"></i>Anonymous Student
+            {% else %}
+              {{ cd.student.user.full_name }}
+            {% endif %}
+          </span>
+        </div>
+        <p class="small fw-semibold mb-2">{{ cd.question }}</p>
+        {% if cd.answers %}
+        <div class="p-2 rounded bg-light small">
+          <strong class="text-dark">{{ cd.answers[-1].answered_by.full_name }}:</strong>
+          {{ cd.answers[-1].answer_text }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state py-3">
+    <i class="bi bi-lightbulb"></i>
+    <p class="mb-0 small">Resolved peer questions will appear here once teachers reply.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
