@@ -2,7 +2,8 @@ import uuid
 from urllib.parse import urlparse
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
-from forms import LoginForm, RegisterForm
+from werkzeug.security import generate_password_hash
+from forms import LoginForm, RegisterForm, ResetPasswordForm
 from models import ClassGroup, Student, Teacher, User, db
 from routes import dashboard_url_for_user
 
@@ -158,3 +159,25 @@ def logout():
     logout_user()
     flash("You have been signed out safely.", "info")
     return redirect(url_for("main.index"))
+
+@auth_bp.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    if current_user.is_authenticated:
+        return redirect(dashboard_url_for_user(current_user))
+
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = User.query.filter_by(email=email).first()
+
+        if not user:
+            flash("No account found with that email address.", "danger")
+            return render_template("reset_password.html", form=form)
+
+        user.password_hash = generate_password_hash(form.new_password.data)
+        db.session.commit()
+
+        flash("Your password has been updated! Please sign in.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template("reset_password.html", form=form)

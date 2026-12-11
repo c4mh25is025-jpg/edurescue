@@ -321,3 +321,27 @@ class TeacherAssignmentForm(FlaskForm):
     class_ids = SelectMultipleField("Assigned Classes", coerce=int, validators=[Optional()])
     subject_ids = SelectMultipleField("Assigned Subjects", coerce=int, validators=[Optional()])
     submit = SubmitField("Update Assignments")
+
+class ResetPasswordForm(FlaskForm):
+    email = StringField(
+        "Registered Email Address",
+        validators=[
+            DataRequired(message="Email is required."),
+            Regexp(EMAIL_REGEX, message="Please enter a valid email address."),
+        ],
+    )
+    new_password = PasswordField(
+        "New Password",
+        validators=[
+            DataRequired(message="New password is required."),
+            Length(min=6, message="Password must be at least 6 characters."),
+        ],
+    )
+    confirm_password = PasswordField(
+        "Confirm New Password",
+        validators=[
+            DataRequired(message="Please confirm your password."),
+            EqualTo("new_password", message="Passwords must match."),
+        ],
+    )
+    submit = SubmitField("Update Password")
